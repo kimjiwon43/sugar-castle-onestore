@@ -797,6 +797,16 @@ function renderTutorial() {
   $("#tut-safe").textContent = S.tutSafe;
 }
 
+// 원스토어 앱에서만: 판이 끝난 뒤 다시 시작할 때 광고를 보여 줍니다. 다른 곳에서는 바로 시작합니다.
+let adWait = false;
+const afterAd = (fn) => async () => {
+  if (!window.__storeAd) return fn();
+  if (adWait) return;
+  adWait = true;
+  try { await window.__storeAd(); } finally { adWait = false; }
+  fn();
+};
+
 // ------------------------------------------------------------------ 판 시작 · 층 초기화
 // 선택한 층 · 모드로 게임을 시작합니다. 첫 실행이면 1층에서 안내가 켜집니다.
 function startGame(floorIdx, modeDef, withTutorial = false) {
@@ -904,7 +914,7 @@ function winGame() {
       S.endTitle,
       tx("endBody", { ...info, mode: modeText(curMode.id).label, best: isBest ? S.best : "" }),
       [
-        { label: S.again, gold: true, onClick: () => startGame(0, curMode.id === "secret" ? MODES[modeIdx] : curMode) },
+        { label: S.again, gold: true, onClick: afterAd(() => startGame(0, curMode.id === "secret" ? MODES[modeIdx] : curMode)) },
         { label: S.board, onClick: () => showBoard() },
         { label: S.toTitle, onClick: showTitle },
       ]
@@ -1109,8 +1119,8 @@ function damagePlayer(reason) {
     const n = Math.min(9, runMax);
     const mode = curMode;
     showCard(S.overKicker, S.overTitle, tx(mode.lifeUp ? "overBody" : "overBodyNoLife", { n: n + 1 }), [
-      { label: tx("retryFrom", { n: n + 1 }), gold: true, onClick: () => startGame(n, mode) },
-      { label: S.fromFirst, onClick: () => startGame(0, mode.id === "secret" ? MODES[modeIdx] : mode) },
+      { label: tx("retryFrom", { n: n + 1 }), gold: true, onClick: afterAd(() => startGame(n, mode)) },
+      { label: S.fromFirst, onClick: afterAd(() => startGame(0, mode.id === "secret" ? MODES[modeIdx] : mode)) },
       { label: S.toTitle, onClick: showTitle },
     ]);
   }
