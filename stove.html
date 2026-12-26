@@ -258,6 +258,17 @@
   #ask-stats:lang(ko) { word-break: keep-all; }
   #ask-stats button { margin: 5px 3px 0; font-size: 12.5px; }
   @media (max-height: 460px) { #ask-stats { position: fixed; right: 10px; top: 8px; max-width: min(230px, 30vw); padding: 6px 8px; font-size: 11px; } #ask-stats button { font-size: 11px; padding: 4px 8px; } }
+
+  /* 스토브 웹플레이어는 위쪽 64px 에 자체 버튼을 띄웁니다. 그 자리를 비워 둡니다. */
+  :root { --bar: 64px; }
+  #hud { top: calc(var(--bar) + 10px); }
+  #center-top { top: calc(var(--bar) + 10px); }
+  #btn-pause { top: calc(var(--bar) + 10px); }
+  #title { padding-top: calc(var(--bar) + 2vh); }
+  @media (max-width: 900px) { #center-top { top: calc(var(--bar) + 140px); } }
+  @media (max-width: 640px) { #hud, #btn-pause { top: calc(var(--bar) + 6px); } #center-top { top: calc(var(--bar) + 150px); } }
+  @media (max-height: 460px) { #hud, #btn-pause, #center-top { top: calc(var(--bar) + 4px); } #title { padding-top: calc(var(--bar) + 2px); } #ask-stats { top: calc(var(--bar) + 4px); } }
+  @media (max-height: 460px) and (max-width: 740px) { #right-hud { min-width: 110px; } .bar-wrap { width: 110px; } }
 </style>
 </head>
 <body data-screen="title">
