@@ -1,7 +1,7 @@
 // sugar-castle/main.js
 // 《녹아내리는 설탕성》 — 이전 버전의 케이크 발판·우산 봉인 UI/액션 + 점성 설탕 녹아내림 + 1→2→3단계 하강 설탕 계단!
 import { buildTower, buildBunnyKnight, buildCarrot, STAGE_INFO, mulberry32, FLOOR_H } from "./stages.js?v=54";
-import { STRINGS, pickLang, format } from "./strings.js?v=54";
+import { STRINGS, pickLang, format } from "./strings.js?v=59";
 import { GameAudio } from "./audio.js?v=54";
 import { STEPS, createTutorial, currentStep, feed } from "./tutorial.js?v=54";
 import { findGoal, waypoint } from "./nav.js?v=54";
@@ -442,7 +442,29 @@ const tx = (key, vars) => format(S[key], vars);
 
 // ------------------------------------------------------------------ 익명 플레이 지표 (key 가 비면 보내지 않음)
 // 층 하나가 한 판입니다. 내려가면 win, 목숨을 다 잃으면 lose, 그만두면 quit.
-const metrics = createMetrics({ game: "sugar-castle", key: "G-YJ2WB3Q6NX", version: "58", lang: () => lang, muted: () => query.get("debug") === "1" });
+// 스토브판(stove.html): 약관이 동의 없는 수집을 막으므로, 제목 화면에서 '보내기'를 고르기 전에는 아무것도 보내지 않는다.
+const stove = /stove\.html$/.test(location.pathname);
+let askStats = false, statsOpen = true;
+if (stove) try {
+  const d = JSON.parse(localStorage.getItem("sugar-castle.metrics")) || {};
+  askStats = d.on !== true && localStorage.getItem("sugar-castle.asked") !== "1";
+  if (askStats) { d.on = false; localStorage.setItem("sugar-castle.metrics", JSON.stringify(d)); }
+} catch { statsOpen = false; } // 답을 저장할 수 없으면 묻지도 보내지도 않는다
+const metrics = createMetrics({ game: "sugar-castle", key: statsOpen ? "G-YJ2WB3Q6NX" : "", edition: stove ? "stove" : undefined, version: "58", lang: () => lang, muted: () => query.get("debug") === "1" });
+function answerStats(yes) {
+  if (stove) store.set("sugar-castle.asked", "1");
+  askStats = false; $("#ask-stats")?.remove();
+  if (yes !== metrics.on) metrics.choose(yes);
+}
+function renderAsk() {
+  if (!askStats || !metrics.ready) return;
+  const box = $("#ask-stats") || document.createElement("div");
+  box.id = "ask-stats"; box.replaceChildren(S.askStats, document.createElement("br"));
+  for (const [label, fn] of [[S.askYes, () => answerStats(true)], [S.askNo, () => answerStats(false)], [S.privacy, () => window.open("privacy.html", "_blank", "noopener")]]) {
+    const b = document.createElement("button"); b.textContent = label; b.addEventListener("click", fn); box.append(b);
+  }
+  $(".title-btns").append(box);
+}
 const startFloorRun = () => metrics.start(G.floor + 1, { mode: curMode.id, guide: !!tutorial });
 
 // ------------------------------------------------------------------ 소리
@@ -625,6 +647,7 @@ function renderTitle() {
   $("#logo-top").textContent = S.logoTop;
   $("#logo-main").textContent = S.logoMain;
   $("#tagline").textContent = S.tagline;
+  renderAsk();
   $("#t-start").textContent = S.start;
   const cont = $("#t-continue");
   cont.style.display = progress.maxFloor > 0 ? "" : "none";
@@ -724,7 +747,7 @@ function showPauseMenu() {
       { label: sfx.musicMuted ? S.musicOff : S.musicOn, onClick: again(toggleMusic) },
       { label: S.langBtn, onClick: again(toggleLang) },
       { label: touch ? S.ctrlTouch : S.ctrlKeys, onClick: again(() => setTouchMode(!touch, true)) },
-      ...(metrics.ready ? [{ label: metrics.on ? S.statsOn : S.statsOff, wide: true, onClick: again(() => metrics.choose(!metrics.on)) }, { label: S.privacy, wide: true, onClick: () => window.open("privacy.html", "_blank", "noopener") }] : []),
+      ...(metrics.ready ? [{ label: metrics.on ? S.statsOn : S.statsOff, wide: true, onClick: again(() => answerStats(!metrics.on)) }, { label: S.privacy, wide: true, onClick: () => window.open("privacy.html", "_blank", "noopener") }] : []),
       { label: S.tutorialBtn, onClick: confirmTutorial },
       { label: S.toTitle, onClick: showTitle },
     ],
